@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { TopBar } from "@/components/common/TopBar";
 import { glossaryList } from "@/data/glossary";
@@ -16,6 +16,18 @@ export function NotebookScreen() {
   const [tab, setTab] = useState<Tab>("perspectives");
   const found = glossaryList.filter((g) => state.terms.includes(g.key));
   const gained = ALL_STAGES.filter((s) => isCleared(s.id)).length;
+
+  // 用語ノートの章ごとの絞り込み（0 ＝ すべて）。用語を教える章だけをチップにする
+  const [chapter, setChapter] = useState(0);
+  const chapters = useMemo(() => {
+    const ids = [...new Set(glossaryList.map((g) => g.stage))].sort((a, b) => a - b);
+    return ids.map((id) => ({
+      id,
+      total: glossaryList.filter((g) => g.stage === id).length,
+      found: found.filter((g) => g.stage === id).length,
+    }));
+  }, [found]);
+  const shown = chapter === 0 ? glossaryList : glossaryList.filter((g) => g.stage === chapter);
 
   return (
     <div className="min-h-dvh pb-16">
@@ -96,15 +108,38 @@ export function NotebookScreen() {
             })}
           </ul>
         ) : (
-          <ul className="mt-5 space-y-3 p-0">
-            {glossaryList.map((g, i) => {
+          <>
+          <div role="group" aria-label="章で絞り込む" className="-mx-4 mt-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:overflow-visible sm:px-0">
+            <div className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+              {[{ id: 0, label: "すべて", found: found.length, total: glossaryList.length }, ...chapters.map((c) => ({ ...c, label: `第${c.id}章` }))].map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={chapter === c.id}
+                  onClick={() => setChapter(c.id)}
+                  className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-bold transition-colors ${
+                    chapter === c.id
+                      ? "border-lantern-400 bg-lantern-400 text-ink-900"
+                      : "border-white/15 bg-white/[0.05] text-paper-200 hover:bg-white/10"
+                  }`}
+                >
+                  {c.label}
+                  <span className={`ml-1.5 tabular-nums ${chapter === c.id ? "text-ink-700" : "text-paper-300/70"}`}>
+                    {c.found}/{c.total}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <ul className="mt-4 space-y-3 p-0">
+            {shown.map((g, i) => {
               const ok = state.terms.includes(g.key);
               return (
                 <motion.li
                   key={g.key}
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.06 }}
+                  transition={{ delay: Math.min(i, 8) * 0.05 }}
                   className={ok ? "paper p-5" : "rounded-3xl border border-dashed border-white/20 bg-white/[0.03] p-5"}
                 >
                   {ok ? (
@@ -135,6 +170,7 @@ export function NotebookScreen() {
               );
             })}
           </ul>
+          </>
         )}
       </main>
     </div>
