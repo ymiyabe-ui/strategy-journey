@@ -39,6 +39,16 @@ export function StartScreen() {
 
   return (
     <main className="relative flex min-h-dvh flex-col items-center overflow-hidden px-6 pb-52 pt-14 text-center sm:pt-20">
+      {/* Biz-Edu の中に置く build だけで出る戻り口（NEXT_PUBLIC_HUB_URL）。GitHub Pages には出ない */}
+      {process.env.NEXT_PUBLIC_HUB_URL && (
+        <a
+          href={process.env.NEXT_PUBLIC_HUB_URL}
+          data-hub
+          className="absolute left-3 top-3 z-20 flex h-10 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3.5 text-[12.5px] font-bold text-paper-200"
+        >
+          <span aria-hidden>‹</span>Biz-Edu
+        </a>
+      )}
       <motion.div
         initial={{ opacity: 0, scale: 0.8, rotate: -30 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
